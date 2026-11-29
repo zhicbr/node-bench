@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Node Bench</title>
+<style>
+  :root,
+  [data-theme="light"] {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f8f9fb;
+    --surface-hover: #f1f3f5;
+    --border: #e2e5ea;
+    --border-strong: #cbd2dc;
+    --text: #111827;
+    --text-2: #4b5563;
+    --muted: #6b7280;
+    --accent: #18181b;
+    --accent-fg: #ffffff;
+    --accent-subtle: #eff6ff;
+    --accent-blue: #2563eb;
+    --ok-text: #15803d;
+    --ok-bg: #f0fdf4;
+    --ok-border: #bbf7d0;
+    --warn-text: #a16207;
+    --warn-bg: #fefce8;
+    --warn-border: #fde047;
+    --bad-text: #b91c1c;
+    --bad-bg: #fef2f2;
+    --bad-border: #fecaca;
+    --scroll-thumb: rgba(100, 116, 139, 0.28);
+    --scroll-thumb-hover: rgba(100, 116, 139, 0.48);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0c0d10;
+    --surface: #14161b;
+    --surface-2: #191c22;
+    --surface-hover: #20242c;
+    --border: #262a33;
+    --border-strong: #363c48;
+    --text: #eceef2;
+    --text-2: #a1a7b3;
+    --muted: #767d8a;
+    --accent: #f4f4f5;
+    --accent-fg: #09090b;
+    --accent-subtle: rgba(59, 130, 246, 0.12);
+    --accent-blue: #60a5fa;
+    --ok-text: #4ade80;
+    --ok-bg: rgba(34, 197, 94, 0.1);
+    --ok-border: rgba(34, 197, 94, 0.28);
+    --warn-text: #facc15;
+    --warn-bg: rgba(234, 179, 8, 0.1);
+    --warn-border: rgba(234, 179, 8, 0.28);
+    --bad-text: #f87171;
+    --bad-bg: rgba(239, 68, 68, 0.1);
+    --bad-border: rgba(239, 68, 68, 0.28);
+    --scroll-thumb: rgba(148, 163, 184, 0.22);
+    --scroll-thumb-hover: rgba(148, 163, 184, 0.4);
+  }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+  }
+
+  /* Topbar */
+  .topbar {
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .divider-v {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .active-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--text-2);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok-text);
+    flex-shrink: 0;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color .12s, border-color .12s;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+  .btn.primary:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+  .btn.danger {
+    background: var(--bad-bg);
+    border-color: var(--bad-border);
+    color: var(--bad-text);
+  }
+  .btn.sm {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+  }
+  .tag.ok {
+    color: var(--ok-text);
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+  }
+  .tag.warn {
+    color: var(--warn-text);
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+  }
+  .tag.bad {
+    color: var(--bad-text);
+    background: var(--bad-bg);
+    border-color: var(--bad-border);
+  }
+
+  /* Main Split Workspace */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 332px 1fr;
+    overflow: hidden;
+  }
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 280px 1fr; }
+  }
+
+  /* Left Sidebar */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .seg-tab {
+    height: 28px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .seg-tab.active {
+    background: var(--surface-2);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .tab-pane {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tab-pane.active {
+    display: flex;
+  }
+
+  .sec {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .sub-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 118px;
+    overflow-y: auto;
+  }
+  .sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .sub-row:hover {
+    background: var(--surface-hover);
+  }
+  .sub-row label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+  .sub-row span.name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+  .chip {
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .chip:hover {
+    border-color: var(--border-strong);
+  }
+  .chip.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  input[type="text"] {
+    width: 100%;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+  input[type="text"]:focus {
+    border-color: var(--accent-blue);
+    background: var(--surface);
+  }
+
+  /* Scrollable Node List fills remaining middle height */
+  .node-sec {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .node-box {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    padding: 4px;
+  }
+  .node-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 5px 6px 2px;
+  }
+  .node-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .node-row:hover {
+    background: var(--surface-hover);
+  }
+  .node-row span.nname {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Pinned bottom run controls */
+  .run-footer {
+    flex-shrink: 0;
+    padding: 10px 12px;
+    background: var(--surface);
+  }
+  .opts {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 9px;
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+  .opts label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .opts-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* History Tab */
+  .history-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hist-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    cursor: pointer;
+  }
+  .hist-item:hover {
+    background: var(--surface-hover);
+  }
+  .hist-item.viewing {
+    border-color: var(--accent-blue);
+    background: var(--accent-subtle);
+  }
+
+  /* Right Main Area */
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .status-strip {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .status-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .status-metrics {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .bar-bg {
+    height: 3px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent-blue);
+    transition: width .2s ease;
+  }
+
+  /* Top 3 summary strip */
+  .top3 {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 1100px) {
+    .top3 { grid-template-columns: 1fr; }
+  }
+  .top-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .top-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    flex-shrink: 0;
+  }
+  .top-card.rank1 .rank-badge {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  /* Independent Scrollable Table */
+  .table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th, td {
+    padding: 7px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-weight: 600;
+    font-size: 11.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  th:hover {
+    color: var(--text);
+  }
+  tr:last-child td {
+    border-bottom: none;
+  }
+  tbody tr:hover td {
+    background: var(--surface-hover);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+  }
+  .good { color: var(--ok-text); font-weight: 600; }
+  .mid { color: var(--warn-text); font-weight: 500; }
+  .bad-txt { color: var(--bad-text); font-weight: 500; }
+  .muted { color: var(--muted); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">Node Bench</span>
+      <span class="divider-v"></span>
+      <div class="active-meta">
+        <span class="dot"></span>
+        <span id="liveBadge">正在读取配置...</span>
+      </div>
+      <span id="portBadge" class="tag num">-</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="btnViewBench" onclick="switchMainView('bench')" style="border-color:var(--accent-blue);color:var(--accent-blue);">测速面板</button>
+      <button class="btn" id="btnViewStats" onclick="switchMainView('stats')">节点统计</button>
+      <span class="divider-v"></span>
+      <button class="btn" id="btnTheme" onclick="toggleTheme()">深色模式</button>
+      <button class="btn" onclick="loadState()">刷新配置</button>
+      <button class="btn primary" id="btnLive" onclick="runLive7890()">测当前端口</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="seg-tabs">
+        <button class="seg-tab active" id="tabBtnCfg" onclick="switchTab('cfg')">测速配置</button>
+        <button class="seg-tab" id="tabBtnHist" onclick="switchTab('hist')">历史记录 (<span id="histCount">0</span>)</button>
+      </div>
+
+      <!-- Tab 1: Config & Nodes -->
+      <div class="tab-pane active" id="paneCfg">
+        <div class="sec">
+          <div class="sec-head">
+            <span>配置组选择</span>
+            <span style="display:flex;gap:4px;">
+              <button class="btn sm" onclick="selectActiveSubOnly()">仅当前</button>
+              <button class="btn sm" onclick="selectAllSubs()">全选</button>
+            </span>
+          </div>
+          <div id="subList" class="sub-list"></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span>地区与关键词筛选</span>
+            <span class="muted">支持缩写 / 汉字 / 国旗</span>
+          </div>
+          <div class="chips" id="regionChips">
+            <span class="chip" data-q="">全部</span>
+            <span class="chip on" data-q="us">🇺🇸 美国</span>
+            <span class="chip" data-q="hk">🇭🇰 香港</span>
+            <span class="chip" data-q="jp">🇯🇵 日本</span>
+            <span class="chip" data-q="sg">🇸🇬 新加坡</span>
+            <span class="chip" data-q="tw">🇹🇼 台湾</span>
+            <span class="chip" data-q="uk">🇬🇧 英国</span>
+          </div>
+          <input type="text" id="filterInput" value="us" placeholder="输入 us / 美国 / 🇺🇸 / 家宽 / 0.1倍..." oninput="onFilterInput()" />
+        </div>
+
+        <div class="node-sec">
+          <div class="sec-head">
+            <span>节点列表 (<span id="selectedCount">0</span>/<span id="matchedCount">0</span>)</span>
+            <span style="display:flex;gap:4px;">
+              <button class="btn sm" onclick="checkAllVisible(true)">全选</button>
+              <button class="btn sm" onclick="checkAllVisible(false)">清空</button>
+            </span>
+          </div>
+          <div id="nodeBox" class="node-box"></div>
+        </div>
+
+        <div class="run-footer">
+          <div class="opts">
+            <label><input type="radio" name="mode" value="deep" checked /> 完整压测 (3次抖动 + 连续流 + 1MB上传 + WS)</label>
+            <label><input type="radio" name="mode" value="fast" /> 轻量快筛 (仅测连通与延迟，极低流量)</label>
+            <div class="opts-row">
+              <label><input type="checkbox" id="tgtGoogle" checked /> Google/agy</label>
+              <label><input type="checkbox" id="tgtOpenAI" checked /> OpenAI/WS</label>
+              <label><input type="checkbox" id="tgtThroughput" checked /> 上传/下载</label>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn primary" id="btnStart" style="flex:1;height:32px;" onclick="startBatch()">开始测速</button>
+            <button class="btn danger" id="btnCancel" style="display:none;height:32px;" onclick="cancelJob()">停止</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: History -->
+      <div class="tab-pane" id="paneHist">
+        <div class="sec" style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:600;color:var(--text-2);">历史测试记录</span>
+          <button class="btn sm" onclick="loadHistory()">刷新</button>
+        </div>
+        <div id="historyList" class="history-scroll"></div>
+      </div>
+    </aside>
+
+    <main class="main" id="viewBench">
+      <div class="status-strip">
+        <div class="status-top">
+          <div style="min-width:0;">
+            <strong id="jobTitle" style="font-size:13px;">就绪</strong>
+            <span id="jobPhase" class="muted" style="margin-left:8px;">在左侧选择订阅与节点后开始测试</span>
+          </div>
+          <div class="status-metrics">
+            <span id="jobDuration" class="tag num">耗时: 0.0s</span>
+            <span id="jobTraffic" class="tag num">流量: 0.00 MB</span>
+            <span id="jobCounter" class="tag num">0 / 0</span>
+          </div>
+        </div>
+        <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+        <div id="jobError" class="bad-txt" style="font-size:11.5px;margin-top:4px;display:none;"></div>
+      </div>
+
+      <div id="top3Wrap" class="top3" style="display:none;"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortBy('score')">综合分</th>
+              <th onclick="sortBy('provider')">分组</th>
+              <th onclick="sortBy('node_name')">节点名称</th>
+              <th onclick="sortBy('g204')">连通</th>
+              <th onclick="sortBy('google')">Google</th>
+              <th onclick="sortBy('openai')">OpenAI</th>
+              <th onclick="sortBy('up_kbps')">1MB 上传</th>
+              <th onclick="sortBy('dl_kbps')">512K 下载</th>
+              <th onclick="sortBy('ws')">WS 握手</th>
+              <th onclick="sortBy('duration_sec')">节点耗时</th>
+              <th>出口 IP / 状态</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody">
+            <tr><td colspan="11" class="muted" style="text-align:center;padding:36px;">暂无测速数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <main class="main" id="viewStats" style="display:none;">
+      <div class="status-strip" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:13px;">节点历史稳定性统计</strong>
+          <span id="dbPathHint" class="muted num"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="text" id="statsFilter" style="width:200px;" placeholder="筛选节点或分组..." oninput="loadAnalytics()" />
+          <button class="btn" onclick="loadAnalytics()">刷新统计</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="analyticsTableWrap" style="flex:1 1 0;min-height:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>分组</th>
+              <th>节点名称</th>
+              <th>次数</th>
+              <th>全通率</th>
+              <th>均分 (低–高)</th>
+              <th>Google 均值</th>
+              <th>OpenAI 均值</th>
+              <th>上传均值</th>
+              <th>异常次数</th>
+              <th>最近测试</th>
+            </tr>
+          </thead>
+          <tbody id="analyticsBody">
+            <tr><td colspan="10" class="muted" style="text-align:center;padding:28px;">暂无历史统计</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" id="timelineWrap" style="flex:1 1 0;min-height:0;display:none;flex-direction:column;overflow:hidden;">
+        <div style="padding:7px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--surface-2);flex-shrink:0;gap:8px;">
+          <strong id="timelineTitle" style="font-size:12px;">节点历次变化</strong>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="btn sm" id="btnTlChart" onclick="setTimelineMode('chart')" style="border-color:var(--accent-blue);color:var(--accent-blue);">趋势图</button>
+            <button class="btn sm" id="btnTlTable" onclick="setTimelineMode('table')">明细表</button>
+            <button class="btn sm" onclick="closeTimeline()">收起</button>
+          </div>
+        </div>
+        <div id="timelineChartPane" style="flex:1;min-height:0;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(3,minmax(240px,1fr));gap:10px;align-content:stretch;"></div>
+        <div id="timelineTablePane" style="flex:1;min-height:0;overflow:auto;display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>测试时间</th>
+                <th>综合分</th>
+                <th>Google</th>
+                <th>OpenAI</th>
+                <th>上传</th>
+                <th>下载</th>
+                <th>WS</th>
+                <th>耗时</th>
+                <th>出口 IP / 异常</th>
+              </tr>
+            </thead>
+            <tbody id="timelineBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const REGION_GROUPS = [
+  [["us", "usa", "美国", "美國", "🇺🇸"], /🇺🇸|美国|美國|美西|美东|美東|洛杉矶|圣何塞|西雅图|硅谷|纽约|凤凰城|达拉斯|芝加哥|(?<![a-z])usa?(?![a-z])|united\s*states/i],
+  [["hk", "香港", "🇭🇰"], /🇭🇰|香港|(?<![a-z])hk(?![a-z])|hong\s*kong/i],
+  [["jp", "日本", "东京", "🇯🇵"], /🇯🇵|日本|东京|東京|大阪|埼玉|(?<![a-z])jp(?![a-z])|japan|tokyo|osaka/i],
+  [["sg", "新加坡", "狮城", "🇸🇬"], /🇸🇬|新加坡|狮城|獅城|(?<![a-z])sg(?![a-z])|singapore/i],
+  [["tw", "台湾", "台灣", "🇹🇼"], /🇹🇼|台湾|台灣|台北|新北|彰化|(?<![a-z])tw(?![a-z])|taiwan/i],
+  [["uk", "gb", "英国", "英國", "🇬🇧"], /🇬🇧|英国|英國|伦敦|倫敦|(?<![a-z])(uk|gb)(?![a-z])|united\s*kingdom|britain|london/i],
+  [["kr", "韩国", "韓國", "🇰🇷"], /🇰🇷|韩国|韓國|首尔|首爾|(?<![a-z])kr(?![a-z])|korea|seoul/i],
+  [["de", "德国", "德國", "🇩🇪"], /🇩🇪|德国|德國|法兰克福|(?<![a-z])de(?![a-z])|germany|frankfurt/i],
+  [["fr", "法国", "法國", "🇫🇷"], /🇫🇷|法国|法國|巴黎|(?<![a-z])fr(?![a-z])|france|paris/i],
+  [["ca", "加拿大", "🇨🇦"], /🇨🇦|加拿大|多伦多|温哥华|(?<![a-z])ca(?![a-z])|canada/i],
+  [["au", "澳大利亚", "澳洲", "🇦🇺"], /🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|(?<![a-z])au(?![a-z])|australia/i],
+];
+const REGION_ALIASES = {};
+for (const [keys, pat] of REGION_GROUPS) for (const k of keys) REGION_ALIASES[k] = pat;
+
+let STATE = null;
+let SELECTED_SUBS = new Set();
+let CHECKED_NODES = new Map();
+let CURRENT_JOB_ID = null;
+let POLL_TIMER = null;
+let CURRENT_RESULTS = [];
+let SORT_KEY = "score";
+let SORT_ASC = false;
+
+// Theme initialization
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("pnb_theme", t);
+  document.getElementById("btnTheme").textContent = t === "dark" ? "浅色模式" : "深色模式";
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  applyTheme(cur === "dark" ? "light" : "dark");
+}
+(() => {
+  const saved = localStorage.getItem("pnb_theme");
+  if (saved === "dark" || saved === "light") applyTheme(saved);
+  else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) applyTheme("dark");
+  else applyTheme("light");
+})();
+
+function switchTab(name) {
+  document.getElementById("tabBtnCfg").classList.toggle("active", name === "cfg");
+  document.getElementById("tabBtnHist").classList.toggle("active", name === "hist");
+  document.getElementById("paneCfg").classList.toggle("active", name === "cfg");
+  document.getElementById("paneHist").classList.toggle("active", name === "hist");
+}
+
+function switchMainView(view) {
+  const isBench = view === "bench";
+  document.getElementById("viewBench").style.display = isBench ? "flex" : "none";
+  document.getElementById("viewStats").style.display = isBench ? "none" : "flex";
+  document.getElementById("btnViewBench").style.borderColor = isBench ? "var(--accent-blue)" : "";
+  document.getElementById("btnViewBench").style.color = isBench ? "var(--accent-blue)" : "";
+  document.getElementById("btnViewStats").style.borderColor = !isBench ? "var(--accent-blue)" : "";
+  document.getElementById("btnViewStats").style.color = !isBench ? "var(--accent-blue)" : "";
+  if (!isBench) loadAnalytics();
+}
+
+function matchQuery(name, q) {
+  const s = (q || "").trim().toLowerCase();
+  if (!s) return true;
+  const tokens = s.split(/[\s,|]+/).filter(Boolean);
+  return tokens.every(tok => REGION_ALIASES[tok] ? REGION_ALIASES[tok].test(name) : name.toLowerCase().includes(tok));
+}
+
+async function loadState() {
+  const res = await fetch("/api/state").then(r => r.json());
+  if (!res.ok) { alert("读取配置失败: " + res.error); return; }
+  STATE = res.data;
+  const active = STATE.profiles.find(p => p.is_active);
+  const selStr = active ? Object.entries(active.selected_map || {}).map(([k,v]) => `${k}: ${v}`).join(" | ") : "无";
+  document.getElementById("liveBadge").textContent = active ? `${active.label} · ${selStr}` : "未检测到激活配置";
+  document.getElementById("portBadge").textContent = `${STATE.mode} :${STATE.listen_port}`;
+  if (STATE.env_info) {
+    document.getElementById("dbPathHint").textContent = `数据库: ${STATE.env_info.db_path}`;
+    if (!STATE.env_info.runner_exe) {
+      const errEl = document.getElementById("jobError");
+      errEl.style.display = "block";
+      errEl.textContent = "提示：未配置 RUNNER_EXE，请在 .env 中填写本地内核路径。";
+    }
+  }
+
+  if (SELECTED_SUBS.size === 0) {
+    STATE.profiles.forEach(p => {
+      SELECTED_SUBS.add(p.id);
+      CHECKED_NODES.set(p.id, new Set());
+    });
+    renderSubs();
+    renderNodes(true);
+  } else {
+    renderSubs();
+    renderNodes(false);
+  }
+}
+
+function renderSubs() {
+  const el = document.getElementById("subList");
+  el.innerHTML = "";
+  for (const p of STATE.profiles) {
+    const div = document.createElement("div");
+    div.className = "sub-row";
+    const checked = SELECTED_SUBS.has(p.id) ? "checked" : "";
+    div.innerHTML = `
+      <label>
+        <input type="checkbox" ${checked} onchange="toggleSub('${p.id}', this.checked)" />
+        <span class="name" title="${p.label}">${p.label}</span>
+        ${p.is_active ? '<span class="tag ok">当前</span>' : ''}
+      </label>
+      <span class="muted num">${p.node_count}</span>
+    `;
+    el.appendChild(div);
+  }
+}
+
+function toggleSub(pid, on) {
+  if (on) SELECTED_SUBS.add(pid); else SELECTED_SUBS.delete(pid);
+  renderNodes(true);
+}
+function selectActiveSubOnly() {
+  SELECTED_SUBS.clear();
+  for (const p of STATE.profiles) if (p.is_active) SELECTED_SUBS.add(p.id);
+  renderSubs();
+  renderNodes(true);
+}
+function selectAllSubs() {
+  for (const p of STATE.profiles) SELECTED_SUBS.add(p.id);
+  renderSubs();
+  renderNodes(true);
+}
+
+document.getElementById("regionChips").addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+  chip.classList.add("on");
+  document.getElementById("filterInput").value = chip.dataset.q;
+  renderNodes(true);
+});
+
+function onFilterInput() {
+  const v = document.getElementById("filterInput").value.trim().toLowerCase();
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.q === v));
+  renderNodes(true);
+}
+
+function renderNodes(autoCheckMatched) {
+  const q = document.getElementById("filterInput").value;
+  const box = document.getElementById("nodeBox");
+  box.innerHTML = "";
+  let matchedTotal = 0;
+  let checkedTotal = 0;
+
+  for (const p of STATE.profiles) {
+    if (!SELECTED_SUBS.has(p.id)) continue;
+    const matched = p.nodes.filter(n => matchQuery(n.name, q));
+    if (!matched.length) continue;
+    matchedTotal += matched.length;
+    if (!CHECKED_NODES.has(p.id)) CHECKED_NODES.set(p.id, new Set());
+    const set = CHECKED_NODES.get(p.id);
+    if (autoCheckMatched) {
+      set.clear();
+      matched.forEach(n => set.add(n.name));
+    }
+
+    const title = document.createElement("div");
+    title.className = "node-group-title";
+    title.textContent = `${p.label} (${matched.length})`;
+    box.appendChild(title);
+
+    for (const n of matched) {
+      const isChecked = set.has(n.name);
+      if (isChecked) checkedTotal++;
+      const row = document.createElement("label");
+      row.className = "node-row";
+      row.innerHTML = `
+        <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleNode('${p.id}', ${JSON.stringify(n.name).replace(/"/g,'&quot;')}, this.checked)" />
+        <span class="nname" title="${n.name}">${n.name}</span>
+        <span class="muted num">${n.type}</span>
+      `;
+      box.appendChild(row);
+    }
+  }
+  if (!matchedTotal) {
+    box.innerHTML = `<div class="muted" style="padding:16px;text-align:center;">没有匹配的节点</div>`;
+  }
+  document.getElementById("matchedCount").textContent = matchedTotal;
+  document.getElementById("selectedCount").textContent = checkedTotal;
+  document.getElementById("btnStart").textContent = `开始测速 (${checkedTotal})`;
+}
+
+function toggleNode(pid, name, on) {
+  if (!CHECKED_NODES.has(pid)) CHECKED_NODES.set(pid, new Set());
+  const set = CHECKED_NODES.get(pid);
+  if (on) set.add(name); else set.delete(name);
+  updateCounts();
+}
+
+function checkAllVisible(on) {
+  const q = document.getElementById("filterInput").value;
+  for (const p of STATE.profiles) {
+    if (!SELECTED_SUBS.has(p.id)) continue;
+    const set = CHECKED_NODES.get(p.id) || new Set();
+    for (const n of p.nodes) {
+      if (matchQuery(n.name, q)) {
+        if (on) set.add(n.name); else set.delete(n.name);
+      }
+    }
+    CHECKED_NODES.set(p.id, set);
+  }
+  renderNodes(false);
+}
+
+function updateCounts() {
+  const q = document.getElementById("filterInput").value;
+  let checkedTotal = 0;
+  for (const p of STATE.profiles) {
+    if (!SELECTED_SUBS.has(p.id)) continue;
+    const set = CHECKED_NODES.get(p.id) || new Set();
+    for (const n of p.nodes) if (matchQuery(n.name, q) && set.has(n.name)) checkedTotal++;
+  }
+  document.getElementById("selectedCount").textContent = checkedTotal;
+  document.getElementById("btnStart").textContent = `开始测速 (${checkedTotal})`;
+}
+
+function getTargets() {
+  return {
+    google: document.getElementById("tgtGoogle").checked,
+    openai: document.getElementById("tgtOpenAI").checked,
+    throughput: document.getElementById("tgtThroughput").checked,
+  };
+}
+
+function fmtDur(sec) {
+  if (sec == null) return "-";
+  if (sec < 60) return `${sec.toFixed(1)}s`;
+  const m = Math.floor(sec / 60);
+  const s = (sec % 60).toFixed(0).padStart(2, "0");
+  return `${m}m${s}s`;
+}
+
+async function runLive7890() {
+  const res = await fetch("/api/bench/live", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({targets: getTargets()}),
+  }).then(r => r.json());
+  if (!res.ok) return alert(res.error);
+  watchJob(res.job_id);
+}
+
+async function startBatch() {
+  const q = document.getElementById("filterInput").value;
+  const selections = [];
+  for (const p of STATE.profiles) {
+    if (!SELECTED_SUBS.has(p.id)) continue;
+    const set = CHECKED_NODES.get(p.id) || new Set();
+    const names = p.nodes.filter(n => matchQuery(n.name, q) && set.has(n.name)).map(n => n.name);
+    if (names.length) selections.push({profile_id: p.id, node_names: names});
+  }
+  if (!selections.length) return alert("请先勾选至少 1 个节点");
+  const deep = document.querySelector('input[name="mode"]:checked').value === "deep";
+  const res = await fetch("/api/bench/start", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({selections, targets: getTargets(), deep, query_desc: q || "全部"}),
+  }).then(r => r.json());
+  if (!res.ok) return alert(res.error);
+  watchJob(res.job_id);
+}
+
+async function cancelJob() {
+  if (!CURRENT_JOB_ID) return;
+  await fetch(`/api/bench/cancel/${CURRENT_JOB_ID}`, {method: "POST"});
+}
+
+function watchJob(jid) {
+  CURRENT_JOB_ID = jid;
+  if (POLL_TIMER) clearInterval(POLL_TIMER);
+  document.getElementById("btnStart").disabled = true;
+  document.getElementById("btnLive").disabled = true;
+  document.getElementById("btnCancel").style.display = "inline-flex";
+  const errEl = document.getElementById("jobError");
+  errEl.style.display = "none";
+  errEl.textContent = "";
+
+  const poll = async () => {
+    const res = await fetch(`/api/job/${jid}`).then(r => r.json());
+    if (!res.ok) return;
+    const j = res.data;
+    document.getElementById("jobTitle").textContent = j.title;
+    document.getElementById("jobPhase").textContent = j.phase;
+    document.getElementById("jobDuration").textContent = `耗时: ${fmtDur(j.duration_sec)}`;
+    document.getElementById("jobCounter").textContent = `${j.done} / ${j.total}`;
+    document.getElementById("jobTraffic").textContent = `流量: ${(j.total_bytes / 1048576).toFixed(2)} MB`;
+    document.getElementById("barFill").style.width = j.total ? `${(j.done / j.total) * 100}%` : "0%";
+    if (j.error) {
+      errEl.style.display = "block";
+      errEl.textContent = "错误: " + j.error;
+    }
+    CURRENT_RESULTS = j.results || [];
+    renderResults();
+
+    if (j.status !== "running") {
+      clearInterval(POLL_TIMER);
+      POLL_TIMER = null;
+      document.getElementById("btnStart").disabled = false;
+      document.getElementById("btnLive").disabled = false;
+      document.getElementById("btnCancel").style.display = "none";
+      loadHistory();
+    }
+  };
+  poll();
+  POLL_TIMER = setInterval(poll, 1000);
+}
+
+function valForSort(r, key) {
+  if (key === "score") return r.score ?? -1;
+  if (key === "provider") return r.provider || "";
+  if (key === "node_name") return r.node_name || "";
+  if (key === "g204") return r.g204 && r.g204.code === 204 ? r.g204.ttfb : 999;
+  if (key === "google") return r.google && r.google.ok_count > 0 ? r.google.avg_ttfb : 999;
+  if (key === "openai") return r.openai && r.openai.ok_count > 0 ? r.openai.avg_ttfb : 999;
+  if (key === "up_kbps") return r.up_kbps ?? -1;
+  if (key === "dl_kbps") return r.dl_kbps ?? -1;
+  if (key === "ws") return r.ws && r.ws.code > 0 ? r.ws.ttfb : 999;
+  if (key === "duration_sec") return r.duration_sec ?? 999;
+  return 0;
+}
+
+function sortBy(key) {
+  if (SORT_KEY === key) SORT_ASC = !SORT_ASC;
+  else {
+    SORT_KEY = key;
+    SORT_ASC = ["g204", "google", "openai", "ws", "duration_sec", "provider", "node_name"].includes(key);
+  }
+  renderResults();
+}
+
+function renderResults() {
+  const rows = [...CURRENT_RESULTS].sort((a, b) => {
+    const va = valForSort(a, SORT_KEY), vb = valForSort(b, SORT_KEY);
+    if (typeof va === "string") return SORT_ASC ? va.localeCompare(vb) : vb.localeCompare(va);
+    return SORT_ASC ? va - vb : vb - va;
+  });
+
+  const top3El = document.getElementById("top3Wrap");
+  if (!CURRENT_RESULTS.length) {
+    top3El.style.display = "none";
+    top3El.innerHTML = "";
+  } else {
+    top3El.style.display = "grid";
+    const byScore = [...CURRENT_RESULTS].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 3);
+    top3El.innerHTML = byScore.map((r, i) => `
+      <div class="top-card ${i === 0 ? 'rank1' : ''}">
+        <div class="top-card-head">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <span class="rank-badge">${i + 1}</span>
+            <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.node_name}</strong>
+          </div>
+          <span class="tag ok num">${r.score}</span>
+        </div>
+        <div class="muted" style="display:flex;justify-content:space-between;gap:6px;">
+          <span>${r.provider}</span>
+          <span class="num">${r.duration_sec != null ? r.duration_sec.toFixed(1) + 's' : ''}</span>
+        </div>
+        <div class="muted num">
+          Google ${r.google && r.google.ok_count ? r.google.avg_ttfb + 's' : '-'} ·
+          OpenAI ${r.openai && r.openai.ok_count ? r.openai.avg_ttfb + 's' : '-'} ·
+          上行 ${r.up_kbps ? r.up_kbps + ' KB/s' : '-'}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  const tbody = document.getElementById("resultBody");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="11" class="muted" style="text-align:center;padding:36px;">暂无测速数据</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const scCls = r.score >= 75 ? "good" : r.score >= 50 ? "mid" : "bad-txt";
+    const g204Txt = r.g204 ? (r.g204.code === 204 ? `${r.g204.ttfb}s` : `<span class="bad-txt">FAIL</span>`) : "-";
+    const ggTxt = r.google ? (r.google.ok_count > 0 ? `${r.google.ok_count}/${r.google.total_rounds} (${r.google.avg_ttfb}s)` : `<span class="bad-txt">FAIL</span>`) : "-";
+    const oaTxt = r.openai ? (r.openai.ok_count > 0 ? `${r.openai.ok_count}/${r.openai.total_rounds} (${r.openai.avg_ttfb}s)` : `<span class="bad-txt">FAIL</span>`) : "-";
+    const upTxt = r.up_kbps != null ? `<span class="${r.up_kbps >= 600 ? 'good' : r.up_kbps >= 250 ? 'mid' : 'bad-txt'}">${r.up_kbps} KB/s</span> <span class="muted">${r.up_source}</span>` : "-";
+    const dlTxt = r.dl_kbps != null ? `${r.dl_kbps} KB/s` : "-";
+    const wsTxt = r.ws ? (r.ws.code > 0 ? `${r.ws.code} (${r.ws.ttfb}s)` : `<span class="bad-txt">FAIL</span>`) : "-";
+    const durTxt = r.duration_sec != null ? `${r.duration_sec.toFixed(1)}s` : "-";
+    const badges = [
+      r.is_live ? `<span class="tag ok">当前端口</span>` : "",
+      ...(r.error_flags || []).map(f => `<span class="tag bad">${f}</span>`),
+    ].join(" ");
+    return `
+      <tr>
+        <td class="num ${scCls}">${r.score}</td>
+        <td>${r.provider}</td>
+        <td>${r.node_name}</td>
+        <td class="num">${g204Txt}</td>
+        <td class="num">${ggTxt}</td>
+        <td class="num">${oaTxt}</td>
+        <td class="num">${upTxt}</td>
+        <td class="num">${dlTxt}</td>
+        <td class="num">${wsTxt}</td>
+        <td class="num">${durTxt}</td>
+        <td><span class="muted num">${r.exit_ip || ''}</span> ${badges}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function loadHistory() {
+  const res = await fetch("/api/history").then(r => r.json());
+  if (!res.ok) return;
+  document.getElementById("histCount").textContent = res.items.length;
+  const el = document.getElementById("historyList");
+  if (!res.items.length) {
+    el.innerHTML = `<div class="muted" style="padding:16px;text-align:center;">暂无历史记录</div>`;
+    return;
+  }
+  el.innerHTML = res.items.map(it => `
+    <div class="hist-item" onclick="viewHistory('${it.file}', this)">
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${it.title}</div>
+        <div class="muted num">${it.started_at}${it.duration_sec != null ? ' · ' + fmtDur(it.duration_sec) : ''} · ${(it.total_bytes/1048576).toFixed(1)} MB</div>
+        <div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${it.top_node}</div>
+      </div>
+      <button class="btn sm" onclick="event.stopPropagation(); delHistory('${it.file}')">删</button>
+    </div>
+  `).join("");
+}
+
+async function viewHistory(file, elem) {
+  switchMainView("bench");
+  document.querySelectorAll(".hist-item").forEach(x => x.classList.remove("viewing"));
+  if (elem) elem.classList.add("viewing");
+  const res = await fetch(`/api/history/${encodeURIComponent(file)}`).then(r => r.json());
+  if (!res.ok) return alert(res.error);
+  const d = res.data;
+  document.getElementById("jobTitle").textContent = d.title;
+  document.getElementById("jobPhase").textContent = `历史记录 · ${d.started_at}`;
+  document.getElementById("jobDuration").textContent = `耗时: ${fmtDur(d.duration_sec)}`;
+  document.getElementById("jobCounter").textContent = `${d.done} / ${d.total}`;
+  document.getElementById("jobTraffic").textContent = `流量: ${(d.total_bytes / 1048576).toFixed(2)} MB`;
+  document.getElementById("barFill").style.width = "100%";
+  document.getElementById("jobError").style.display = "none";
+  CURRENT_RESULTS = d.results || [];
+  renderResults();
+}
+
+async function delHistory(file) {
+  await fetch(`/api/history/delete/${encodeURIComponent(file)}`, {method: "POST"});
+  loadHistory();
+}
+
+let SELECTED_STAT_KEY = "";
+let TIMELINE_MODE = "chart";
+
+function setTimelineMode(mode) {
+  TIMELINE_MODE = mode;
+  const isChart = mode === "chart";
+  document.getElementById("timelineChartPane").style.display = isChart ? "grid" : "none";
+  document.getElementById("timelineTablePane").style.display = isChart ? "none" : "block";
+  document.getElementById("btnTlChart").style.borderColor = isChart ? "var(--accent-blue)" : "";
+  document.getElementById("btnTlChart").style.color = isChart ? "var(--accent-blue)" : "";
+  document.getElementById("btnTlTable").style.borderColor = !isChart ? "var(--accent-blue)" : "";
+  document.getElementById("btnTlTable").style.color = !isChart ? "var(--accent-blue)" : "";
+}
+
+function closeTimeline() {
+  document.getElementById("timelineWrap").style.display = "none";
+  SELECTED_STAT_KEY = "";
+  document.querySelectorAll("#analyticsBody tr").forEach(tr => tr.style.background = "");
+}
+
+async function loadAnalytics() {
+  const q = document.getElementById("statsFilter").value.trim();
+  const res = await fetch(`/api/analytics?q=${encodeURIComponent(q)}`).then(r => r.json());
+  if (!res.ok) return;
+  const tbody = document.getElementById("analyticsBody");
+  if (!res.items.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center;padding:28px;">暂无历史统计</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = res.items.map(r => {
+    const rateCls = r.clean_rate >= 90 ? "good" : r.clean_rate >= 60 ? "mid" : "bad-txt";
+    const scCls = r.avg_score >= 75 ? "good" : r.avg_score >= 50 ? "mid" : "bad-txt";
+    const key = `${r.provider}::${r.node_name}`;
+    const selStyle = key === SELECTED_STAT_KEY ? "background:var(--accent-subtle);" : "";
+    return `
+      <tr style="cursor:pointer;${selStyle}" onclick="loadNodeTimeline(${JSON.stringify(r.provider).replace(/"/g,'&quot;')}, ${JSON.stringify(r.node_name).replace(/"/g,'&quot;')})">
+        <td>${r.provider}</td>
+        <td>${r.node_name}</td>
+        <td class="num">${r.test_count}</td>
+        <td class="num ${rateCls}">${r.clean_rate}%</td>
+        <td class="num ${scCls}">${r.avg_score} <span class="muted">(${r.min_score}–${r.max_score})</span></td>
+        <td class="num">${r.avg_google_ttfb != null ? r.avg_google_ttfb + 's' : '-'}</td>
+        <td class="num">${r.avg_openai_ttfb != null ? r.avg_openai_ttfb + 's' : '-'}</td>
+        <td class="num">${r.avg_up_kbps != null ? r.avg_up_kbps + ' KB/s' : '-'}</td>
+        <td class="num ${r.err_runs > 0 ? 'bad-txt' : ''}">${r.err_runs}</td>
+        <td class="num muted">${r.last_tested}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function niceTicks(minV, maxV, count) {
+  const span = Math.max(1e-6, maxV - minV);
+  const rawStep = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / mag;
+  const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  const step = niceNorm * mag;
+  const start = Math.floor(minV / step) * step;
+  const end = Math.ceil(maxV / step) * step;
+  const ticks = [];
+  for (let v = start; v <= end + step * 0.001; v += step) ticks.push(v);
+  return { min: start, max: end, ticks };
+}
+
+function fmtTick(v) {
+  if (Math.abs(v) >= 100 || Number.isInteger(v)) return Math.round(v).toString();
+  if (Math.abs(v) >= 10) return v.toFixed(1).replace(/\.0$/, "");
+  return v.toFixed(2).replace(/0$/, "").replace(/\.$/, "");
+}
+
+function buildSvgChart(title, unit, items, seriesList, fixedMin, fixedMax) {
+  const W = 380, H = 185, PL = 40, PR = 14, PT = 12, PB = 26;
+  const cw = W - PL - PR, ch = H - PT - PB;
+  const allVals = [];
+  for (const s of seriesList) {
+    for (const it of items) {
+      const v = s.get(it);
+      if (v != null && !Number.isNaN(v)) allVals.push(v);
+    }
+  }
+  let rawMin = fixedMin != null ? fixedMin : (allVals.length ? Math.min(...allVals) : 0);
+  let rawMax = fixedMax != null ? fixedMax : (allVals.length ? Math.max(...allVals) : 100);
+  if (rawMin === rawMax) { rawMin = Math.max(0, rawMin - 1); rawMax = rawMax + 1; }
+
+  let minV, maxV, ticks;
+  if (fixedMin === 0 && fixedMax === 100) {
+    minV = 0; maxV = 100; ticks = [0, 25, 50, 75, 100];
+  } else {
+    const nt = niceTicks(Math.max(0, rawMin), rawMax, 4);
+    minV = fixedMin != null ? fixedMin : nt.min;
+    maxV = nt.max;
+    ticks = nt.ticks;
+  }
+
+  const xOf = (idx) => items.length <= 1 ? PL + cw / 2 : PL + (idx / (items.length - 1)) * cw;
+  const yOf = (val) => PT + ch - ((val - minV) / Math.max(1e-6, maxV - minV)) * ch;
+
+  let grid = "";
+  for (const gv of ticks) {
+    const gy = yOf(gv);
+    if (gy < PT - 2 || gy > PT + ch + 2) continue;
+    grid += `<line x1="${PL}" y1="${gy.toFixed(1)}" x2="${W - PR}" y2="${gy.toFixed(1)}" stroke="var(--border)" stroke-dasharray="2,2" />`;
+    grid += `<text x="${PL - 6}" y="${(gy + 3).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="ui-monospace,Consolas,monospace">${fmtTick(gv)}</text>`;
+  }
+
+  let linesSvg = "";
+  let dotsSvg = "";
+  const latestSummary = [];
+  for (const s of seriesList) {
+    const pts = [];
+    items.forEach((it, idx) => {
+      const v = s.get(it);
+      if (v != null && !Number.isNaN(v)) pts.push({x: xOf(idx), y: yOf(v), v, it});
+    });
+    if (pts.length) {
+      const lv = pts[pts.length - 1].v;
+      latestSummary.push(`<span style="color:${s.color};font-weight:600;">${fmtTick(lv)}</span>`);
+    }
+    if (pts.length > 1) {
+      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      linesSvg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.8" stroke-linejoin="round" />`;
+    }
+    for (const p of pts) {
+      const hasErr = (p.it.error_flags || []).length > 0;
+      const tip = `${p.it.started_at} | ${s.label}: ${p.v}${unit}` + (hasErr ? ` | 异常: ${p.it.error_flags.join(', ')}` : "");
+      if (hasErr) {
+        dotsSvg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5.5" fill="none" stroke="var(--bad-text)" stroke-width="1.4"><title>${tip}</title></circle>`;
+      }
+      dotsSvg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="${s.color}" stroke="var(--surface)" stroke-width="1"><title>${tip}</title></circle>`;
+    }
+  }
+
+  let xLabels = "";
+  if (items.length >= 2) {
+    const first = items[0].started_at.slice(5, 16);
+    const last = items[items.length - 1].started_at.slice(5, 16);
+    xLabels += `<text x="${xOf(0).toFixed(1)}" y="${H - 6}" text-anchor="start" fill="var(--muted)" font-size="9.5" font-family="ui-monospace,Consolas,monospace">${first}</text>`;
+    xLabels += `<text x="${xOf(items.length - 1).toFixed(1)}" y="${H - 6}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="ui-monospace,Consolas,monospace">${last}</text>`;
+  }
+
+  const legend = seriesList.map(s => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-2);"><i style="display:inline-block;width:8px;height:2px;background:${s.color};"></i>${s.label}</span>`).join(" ");
+
+  return `
+    <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;min-height:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;font-weight:600;color:var(--text);">${title} <span class="muted">(${unit})</span> ${latestSummary.length ? '<span class="num" style="margin-left:4px;font-size:11px;">' + latestSummary.join(' / ') + '</span>' : ''}</span>
+        <span style="display:flex;gap:8px;">${legend}</span>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;flex:1;min-height:130px;display:block;">
+        ${grid}
+        ${linesSvg}
+        ${dotsSvg}
+        ${xLabels}
+      </svg>
+    </div>
+  `;
+}
+
+async function loadNodeTimeline(provider, nodeName) {
+  SELECTED_STAT_KEY = `${provider}::${nodeName}`;
+  loadAnalytics();
+  const res = await fetch(`/api/analytics/node?provider=${encodeURIComponent(provider)}&node=${encodeURIComponent(nodeName)}`).then(r => r.json());
+  if (!res.ok) return;
+  const wrap = document.getElementById("timelineWrap");
+  wrap.style.display = "flex";
+  const hasMulti = res.items.length >= 2;
+  document.getElementById("timelineTitle").textContent = `[${provider}] ${nodeName} (${res.items.length} 条)`;
+  document.getElementById("btnTlChart").style.display = hasMulti ? "inline-flex" : "none";
+  document.getElementById("btnTlTable").style.display = hasMulti ? "inline-flex" : "none";
+
+  const chrono = [...res.items].reverse();
+  const chartPane = document.getElementById("timelineChartPane");
+  if (hasMulti) {
+    chartPane.innerHTML = [
+      buildSvgChart("综合评分", "分", chrono, [
+        {label: "综合分", color: "var(--accent-blue)", get: it => it.score},
+      ], 0, 100),
+      buildSvgChart("接口延迟", "s", chrono, [
+        {label: "Google", color: "var(--ok-text)", get: it => it.google_ok > 0 ? it.google_ttfb : null},
+        {label: "OpenAI", color: "var(--warn-text)", get: it => it.openai_ok > 0 ? it.openai_ttfb : null},
+      ], 0, null),
+      buildSvgChart("上下行吞吐", "KB/s", chrono, [
+        {label: "上传", color: "var(--accent-blue)", get: it => it.up_kbps},
+        {label: "下载", color: "var(--text-2)", get: it => it.dl_kbps},
+      ], 0, null),
+    ].join("");
+  } else {
+    chartPane.innerHTML = "";
+  }
+
+  document.getElementById("timelineBody").innerHTML = res.items.map(it => {
+    const scCls = it.score >= 75 ? "good" : it.score >= 50 ? "mid" : "bad-txt";
+    const gg = it.google_total ? `${it.google_ok}/${it.google_total} (${it.google_ttfb || '-'}s)` : "-";
+    const oa = it.openai_total ? `${it.openai_ok}/${it.openai_total} (${it.openai_ttfb || '-'}s)` : "-";
+    const badges = (it.error_flags || []).map(f => `<span class="tag bad">${f}</span>`).join(" ");
+    return `
+      <tr>
+        <td class="num muted">${it.started_at}</td>
+        <td class="num ${scCls}">${it.score}</td>
+        <td class="num">${gg}</td>
+        <td class="num">${oa}</td>
+        <td class="num">${it.up_kbps != null ? it.up_kbps + ' KB/s' : '-'}</td>
+        <td class="num">${it.dl_kbps != null ? it.dl_kbps + ' KB/s' : '-'}</td>
+        <td class="num">${it.ws_code > 0 ? it.ws_code + ' (' + it.ws_ttfb + 's)' : '-'}</td>
+        <td class="num">${it.duration_sec != null ? it.duration_sec.toFixed(1) + 's' : '-'}</td>
+        <td><span class="muted num">${it.exit_ip || ''}</span> ${badges}</td>
+      </tr>
+    `;
+  }).join("");
+  setTimelineMode(hasMulti ? TIMELINE_MODE : "table");
+}
+
+loadState();
+loadHistory();
+</script>
+</body>
+</html>
